@@ -30,10 +30,11 @@
 # Versions
 #
 # 2026-11-28 0.01 kdk First Version from Claude with adaptions
+# 2026-11-29 0.02 kdk With text replacement in input file.
 
 PROG_NAME="Power für Kiew - Erstattung"
-PROG_VERSION="0.01"
-PROG_DATE="2026-11-28"
+PROG_VERSION="0.02"
+PROG_DATE="2026-11-29"
 PROG_CLASS="bashutils"
 PROG_SCRIPTNAME="power4kiew-erstattung.sh"
 
@@ -74,11 +75,19 @@ PROG_SCRIPTNAME="power4kiew-erstattung.sh"
 # Constants
 #
 
+actDate=$(date "+%d.%m.%Y")
+
 # Default folder with the refund files. Can be changed with -d:
 DEFAULT_SEARCH_FOLDER="/Volumes/G/Documents/Personen/Ushati/"
 
 # File name pattern of the refund files:
 FILE_PATTERN="Erstattungen_202*.md"
+
+# Text marker in the input file, which is replaced by the sum:
+SUM_MARKER="PowerFourKiewSumme"
+ANZ_MARKER="PowerFourKiewAnzahl"
+DAY_MARKER="PowerFourKiewHeute"
+
 
 # Programs used:
 MD2CSV="md2csv.sh"
@@ -127,6 +136,18 @@ function showHelp()
 function showVersion()
 {
     echo "$PROG_NAME ($PROG_CLASS) $PROG_VERSION"
+}
+
+# #########################################
+# delFile()
+# Parameter
+#   1: File name
+# Deletes a file, if it exists.
+function delFile()
+{
+    if [ -f "$1" ] ; then
+        rm "$1"
+    fi
 }
 
 # #########################################
@@ -252,7 +273,71 @@ status=$?
 
 if [ "$status" -ne 0 ] || [ -z "$result" ] ; then
     cat "$errorFile" >&2
-    echoMessage "[$PROG_NAME:ERROR] Sum of '$INPUT_FILE' couldn't be calculated. Exit." ; exit 1
+    echoMessage "[$PROG_NAME:ERROR] Sum of '$INPUT_FILE' couldn't be calculated. Exit." ; 
+    delFile "$errorFile"
+    exit 1
 fi
 
-echo "$result"
+# echo "$result"
+
+AnzBelege=$(set -o pipefail ; cat "$INPUT_FILE" | "$md2csvPath" 2>> "$errorFile" | wc -l 2>> "$errorFile")
+status=$?
+
+if [ "$status" -ne 0 ] || [ -z "$AnzBelege" ] ; then
+    cat "$errorFile" >&2
+    echoMessage "[$PROG_NAME:ERROR] Number of record lines in '$INPUT_FILE' couldn't be counted. Exit." ; 
+    delFile "$errorFile"
+    exit 1
+fi
+
+# Number of receipts without header line and total line:
+AnzBelege=$(echo "$AnzBelege" | tr -d '[:space:]')
+if [[ "$AnzBelege" =~ ^[0-9]+$ ]] && [ "$AnzBelege" -gt 2 ] ; then
+    AnzBelege=$((AnzBelege - 2))
+fi
+
+# Replace the text marker in the input file with the sum:
+countMarker=$(grep -o "$SUM_MARKER" "$INPUT_FILE" | wc -l | tr -d ' ')
+if [ "$countMarker" -gt 0 ] ; then
+    tmpFile=$(mktemp)
+    if sed "s/$SUM_MARKER/$result/g" "$INPUT_FILE" > "$tmpFile" && cat "$tmpFile" > "$INPUT_FILE" ; then
+        echo "[$PROG_NAME:STATUS] $countMarker x '$SUM_MARKER' replaced by '$result' in '$INPUT_FILE'."
+    else
+        echoMessage "[$PROG_NAME:ERROR] Can't replace '$SUM_MARKER' by '$result' in '$INPUT_FILE'."
+        delFile "$tmpFile"
+        exit 1
+    fi
+    delFile "$tmpFile"
+else
+    echoMessage "[$PROG_NAME:WARNING] No '$SUM_MARKER' found in '$INPUT_FILE'."
+fi
+
+countMarker=$(grep -o "$ANZ_MARKER" "$INPUT_FILE" | wc -l | tr -d ' ')
+if [ "$countMarker" -gt 0 ] ; then
+    tmpFile=$(mktemp)
+    if sed "s/$ANZ_MARKER/$AnzBelege/g" "$INPUT_FILE" > "$tmpFile" && cat "$tmpFile" > "$INPUT_FILE" ; then
+        echo "[$PROG_NAME:STATUS] $countMarker x '$ANZ_MARKER' replaced by '$AnzBelege' in '$INPUT_FILE'."
+    else
+        echoMessage "[$PROG_NAME:ERROR] Can't replace '$ANZ_MARKER' by '$AnzBelege' in '$INPUT_FILE'."
+        delFile "$tmpFile"
+        exit 1
+    fi
+    delFile "$tmpFile"
+else
+    echoMessage "[$PROG_NAME:WARNING] No '$ANZ_MARKER' found in '$INPUT_FILE'."
+fi
+
+countMarker=$(grep -o "$DAY_MARKER" "$INPUT_FILE" | wc -l | tr -d ' ')
+if [ "$countMarker" -gt 0 ] ; then
+    tmpFile=$(mktemp)
+    if sed "s/$DAY_MARKER/$actDate/g" "$INPUT_FILE" > "$tmpFile" && cat "$tmpFile" > "$INPUT_FILE" ; then
+        echo "[$PROG_NAME:STATUS] $countMarker x '$DAY_MARKER' replaced by '$actDate' in '$INPUT_FILE'."
+    else
+        echoMessage "[$PROG_NAME:ERROR] Can't replace '$DAY_MARKER' by '$actDate' in '$INPUT_FILE'."
+        delFile "$tmpFile"
+        exit 1
+    fi
+    delFile "$tmpFile"
+else
+    echoMessage "[$PROG_NAME:WARNING] No '$DAY_MARKER' found in '$INPUT_FILE'."
+fi
