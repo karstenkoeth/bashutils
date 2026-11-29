@@ -12,7 +12,7 @@
 #
 #   cat Erstattungen_2026.md | md2csv.sh | csv-calc-sum.sh -t -f 4
 #
-# Only the sum is written to stdout, e.g.:
+# The sum is calculated and formatted, e.g.:
 #
 #   3.892,20
 #
@@ -31,9 +31,10 @@
 #
 # 2026-11-28 0.01 kdk First Version from Claude with adaptions
 # 2026-11-29 0.02 kdk With text replacement in input file.
+# 2026-11-29 0.03 kdk With number of receipts (Anzahl Belege) replacement in input file.
 
 PROG_NAME="Power für Kiew - Erstattung"
-PROG_VERSION="0.02"
+PROG_VERSION="0.03"
 PROG_DATE="2026-11-29"
 PROG_CLASS="bashutils"
 PROG_SCRIPTNAME="power4kiew-erstattung.sh"
@@ -292,7 +293,7 @@ fi
 
 # Number of receipts without header line and total line:
 AnzBelege=$(echo "$AnzBelege" | tr -d '[:space:]')
-if [[ "$AnzBelege" =~ ^[0-9]+$ ]] && [ "$AnzBelege" -gt 2 ] ; then
+if [[ "$AnzBelege" =~ ^[0-9]+$ ]] && [ "$AnzBelege" -ge 2 ] ; then
     AnzBelege=$((AnzBelege - 2))
 fi
 
