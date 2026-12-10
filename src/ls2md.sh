@@ -30,10 +30,11 @@
 # 2026-11-10 0.05 kdk Add program parameter -e to write html flexbox design
 # 2026-11-11 0.06 kdk Add Location
 # 2026-11-11 0.07 kdk Page Break added.
+# 2026-12-10 0.08 kdk Support Text File with Family Name and Place
 
 PROG_NAME="ls2md"
-PROG_VERSION="0.07"
-PROG_DATE="2026-11-11"
+PROG_VERSION="0.08"
+PROG_DATE="2026-12-10"
 PROG_CLASS="bashutils"
 PROG_SCRIPTNAME="ls2md.sh"
 
@@ -214,6 +215,55 @@ Datum: $currentDate       &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;      
 }
 
 # #########################################
+# readFamilyNameAndPlace()
+# Parameter
+#    1: file name
+# Return Value
+#    1: family name
+# Returns Family Name and "Kiew" or Family Name and the correct Place if given in file.
+#
+# Typical files are:
+#
+# Max MusterMann
+#
+# or:
+# 
+# Max MusterMann
+# Kiew
+#
+# Means: If the second line is present, we take the content of second line as "Place" instead of "Kiew".
+function readFamilyNameAndPlace()
+{
+    local fileName="$1"
+    local familyName="Familie"
+    local place="Kiew"
+    local line
+    local lineNumber=0
+
+    if [ -f "$fileName" ]; then
+        while IFS= read -r line || [ -n "$line" ]; do
+            # Remove a possible Windows line ending.
+            line="${line%$'\r'}"
+
+            if [ "$lineNumber" -eq 0 ]; then
+                if [ -n "$line" ]; then
+                    familyName="$line"
+                fi
+            elif [ "$lineNumber" -eq 1 ]; then
+                if [ -n "$line" ]; then
+                    place="$line"
+                fi
+                break
+            fi
+
+            lineNumber=$((lineNumber + 1))
+        done < "$fileName"
+    fi
+
+    echo "$familyName - $place"
+}
+
+# #########################################
 # writeLink()
 # Parameter
 #    1: file name
@@ -234,15 +284,15 @@ function writeLink()
             # html image link in flexbox design:
             echo "" >> "$OUTPUT_FILE"
             echo "<div class=\"gallery-box\">" >> "$OUTPUT_FILE"
-            echo "" >> "$OUTPUT_FILE"
+            #echo "" >> "$OUTPUT_FILE"
             # Look for the name of the persons.
             if [ -f "$textFile" ]; then
-                familyName=$(<"$textFile")
+                familyName=$(readFamilyNameAndPlace "$textFile")
             fi
-            echo "<h4>$familyName - Kiew</h4>" >> "$OUTPUT_FILE"
-            echo "" >> "$OUTPUT_FILE"
+            echo "<h4>$familyName</h4>" >> "$OUTPUT_FILE"
+            #echo "" >> "$OUTPUT_FILE"
             echo "<img src=\"$fileName\" alt=\"$linkText\">" >> "$OUTPUT_FILE"
-            echo "" >> "$OUTPUT_FILE"
+            #echo "" >> "$OUTPUT_FILE"
             echo "</div>" >> "$OUTPUT_FILE"
             echo "" >> "$OUTPUT_FILE"
         else
@@ -251,11 +301,13 @@ function writeLink()
         fi
         countFiles=$((countFiles + 1))
     elif [ "$extension" = "mp4" ] ; then
-        echo "[$linkText  -  $fileName -  Movie]: #" >> "$OUTPUT_FILE"
+        #echo "[$linkText  -  $fileName -  Movie]: #" >> "$OUTPUT_FILE"
+        :
         # From every Movie File we generate a correspondingpicture file.
         #countFiles=$((countFiles + 1))
     elif [ "$extension" = "txt" ] ; then
-        echo "[$linkText  -  $fileName -  Text Database]: #" >> "$OUTPUT_FILE"
+        #echo "[$linkText  -  $fileName -  Text Database]: #" >> "$OUTPUT_FILE"
+        :
         # This is a text file, not an image.
     else
         echo "[$PROG_NAME:WARNING] File '$fileName' isn't a supported file format '$extension'."
