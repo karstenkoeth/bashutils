@@ -20,10 +20,11 @@
 # Versions
 #
 # 2026-12-11 0.01 kdk First Version from Claude with adaptions from Karsten.
+# 2026-12-12 0.02 kdk Added -m
 
 PROG_NAME="ntfy Test"
-PROG_VERSION="0.01"
-PROG_DATE="2026-12-11"
+PROG_VERSION="0.02"
+PROG_DATE="2026-12-12"
 PROG_CLASS="bashutils"
 PROG_SCRIPTNAME="ntfy-test.sh"
 
@@ -73,6 +74,8 @@ NtfyServer="ntfy.sh"
 #
 
 Topic=""
+MARKDOWN=""
+ntfyoption=""
 
 # #########################################
 #
@@ -105,6 +108,7 @@ function showHelp()
     echo "    Text   : Text which will be sent to the topic specified in $IniFile"
     echo "    -V     : Show Program Version"
     echo "    -h     : Show this help"
+    echo "    -m     : Use Markdown formatting"
     echo "[$PROG_NAME:STATUS] Content of $IniFile, Example:"
     echo "    topic = my-secret-topic"
     echo "Copyright $PROG_DATE by Karsten Köth"
@@ -150,8 +154,8 @@ function readTopic()
 #
 
 # Check for program parameters:
-if [ $# -ne 1 ] ; then
-    echoMessage "ERROR" "Program needs exactly one parameter (Text, -h or -V). Exit."
+if [ $# -lt 1 ] || [ $# -gt 2 ] ; then
+    echoMessage "ERROR" "Program needs one or two parameters (Text, -h or -V). Exit."
     exit 1
 fi
 
@@ -159,7 +163,12 @@ if [ "$1" = "-V" ] ; then
     showVersion ; exit 0
 elif [ "$1" = "-h" ] ; then
     showHelp ; exit 0
-elif [ -z "$1" ] ; then
+elif [ "$1" = "-m" ] ; then
+    MARKDOWN="true"
+    shift
+fi
+
+if [ -z "$1" ] ; then
     echoMessage "ERROR" "Empty message. Exit."
     exit 1
 fi
@@ -171,10 +180,26 @@ fi
 
 readTopic || exit 1
 
+# Markdown is not interpreted on iOS App.
+if [ "$MARKDOWN" = "true" ] ; then
+    ntfyoption="Markdown: yes"
+fi
+
+# Supports Title:
+# -H "X-Title: Super Titel"
+
+# Supports Emoticons:
+# -H "X-Tags: smiley"
+# -H "X-Tags: sunny"
+# -H "X-Tags: green_book"
+# -H "X-Tags: zap"
+# See: https://docs.ntfy.sh/publish/#tags-emojis
+curl -s -f -d "Test von **Bold**" -H "X-Tags: zap" -H "X-Title: $PROG_NAME" -H "Markdown: yes" "$NtfyServer/$Topic"
+
 echoMessage "STATUS" "Sending '$1' to $NtfyServer/$Topic ..."
 # -s: Silent mode. Don't show progress meter or error messages. Makes Curl mute.
 # -f: Fail silently (no output at all) on HTTP errors (but will still exit with a non-zero status).
-if curl -s -f -d "$1" "$NtfyServer/$Topic" ; then
+if curl -s -f -d "$1" -H "$ntfyoption" "$NtfyServer/$Topic" ; then
     #echo ""
     #echoMessage "STATUS" "Done."
     exit 0
@@ -182,3 +207,4 @@ else
     echoMessage "ERROR" "Failed to send message." # to $NtfyServer/$Topic."
     exit 1
 fi
+
