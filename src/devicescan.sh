@@ -97,10 +97,11 @@
 # 2025-01-03 0.45 kdk Running time calculated
 # 2025-03-26 0.46 kdk updateLog() placed according to executer
 # 2026-03-15 0.47 kdk Prepared for common log folder
+# 2026-12-28 0.48 kdk Bug removed in checkOrCreateFolder() - mkdir with -p option
 
 PROG_NAME="Device Scan"
-PROG_VERSION="0.47"
-PROG_DATE="2026-03-15"
+PROG_VERSION="0.48"
+PROG_DATE="2026-12-28"
 PROG_CLASS="bashutils"
 PROG_SCRIPTNAME="devicescan.sh"
 
@@ -262,7 +263,7 @@ function delFile()
 function checkOrCreateFolder()
 {
     if [ ! -d "$1" ] ; then        
-        mkdir "$1"
+        mkdir -p "$1"
         if [ -d "$1" ] ; then
             echo "[$PROG_NAME:STATUS] $2 folder created."
         else

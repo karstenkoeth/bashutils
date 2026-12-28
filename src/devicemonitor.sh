@@ -113,10 +113,11 @@
 # 2025-07-28 0.57 kdk support unsupported systems :-) Only JSON file will show System Version
 # 2026-03-01 0.58 kdk MAC OS X 24.6.0 added
 # 2026-03-15 0.59 kdk Prepared for common log folder
+# 2026-12-28 0.60 kdk Bug removed in checkOrCreateFolder() - mkdir with -p option
 
 PROG_NAME="Device Monitor"
-PROG_VERSION="0.59"
-PROG_DATE="2026-03-15"
+PROG_VERSION="0.60"
+PROG_DATE="2026-12-28"
 PROG_CLASS="bashutils"
 PROG_SCRIPTNAME="devicemonitor.sh"
 
@@ -294,7 +295,7 @@ function checkOrCreateFile()
 function checkOrCreateFolder()
 {
     if [ ! -d "$1" ] ; then        
-        mkdir "$1"
+        mkdir -p "$1"
         if [ -d "$1" ] ; then
             echo "[$PROG_NAME:DEBUG] $2 folder created."
             return 0
